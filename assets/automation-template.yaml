@@ -1,0 +1,38 @@
+# Home Assistant 自动化起点模板（原生优先，2026.7+ 写法）
+# 使用前：确认实例版本；把 area_id / entity_id 替换为实际值；运行 ha_config_audit.py --strict。
+automation:
+  - alias: "走廊运动灯"
+    description: "有人进入走廊开灯；无人后 3 分钟关灯。重触发重置计时器。"
+    mode: restart
+    triggers:
+      - trigger: motion.detected
+        target:
+          area_id: hallway
+    conditions: []
+    actions:
+      - action: light.turn_on
+        target:
+          area_id: hallway
+        data:
+          brightness_pct: 80
+      - delay: "00:03:00"
+      - action: light.turn_off
+        target:
+          area_id: hallway
+
+  - alias: "温度越限告警（原生数值条件）"
+    mode: single
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.living_room_temp
+        above: 30
+    conditions:
+      - condition: time
+        after: "09:00:00"
+        before: "22:00:00"
+    actions:
+      - action: notify.mobile_app_example
+        data:
+          message: "客厅温度超过 {{ state_attr('sensor.living_room_temp', 'friendly_name') }} 阈值"
+
+# 临时改动后恢复设备原状态，优先使用 scene.create 快照，不用 variables 存状态。
